@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Temperature Converter</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'warm': '#f97316',
+                        'cool': '#0ea5e9',
+                        'neutral': '#94a3b8'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .temp-display {
+            transition: all 0.5s ease;
+        }
+        .input-error {
+            animation: shake 0.5s;
+            border-color: #ef4444;
+        }
+        @keyframes shake {
+            0%, 100% {transform: translateX(0);}
+            20%, 60% {transform: translateX(-5px);}
+            40%, 80% {transform: translateX(5px);}
+        }
+        .unit-btn {
+            transition: all 0.3s ease;
+        }
+        .unit-btn:hover {
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-orange-50 min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl p-6 md:p-8 w-full max-w-md">
+        <h1 class="text-3xl font-bold text-center mb-2 bg-gradient-to-r from-warm to-cool bg-clip-text text-transparent">
+            <i class="fas fa-temperature-high mr-2"></i>Temp Converter
+        </h1>
+        <p class="text-neutral-600 text-center mb-6">Convert between Celsius, Fahrenheit, and Kelvin</p>
+        
+        <!-- Temperature Input -->
+        <div class="mb-6">
+            <label for="temperature" class="block text-sm font-medium text-gray-700 mb-2">
+                <i class="fas fa-thermometer-half mr-1 text-warm"></i>Temperature
+            </label>
+            <input type="text" id="temperature" placeholder="Enter temperature" 
+                   class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition">
+            <p id="error-message" class="text-red-500 text-sm mt-1 hidden">
+                <i class="fas fa-exclamation-circle mr-1"></i>Please enter a valid number
+            </p>
+        </div>
+        
+        <!-- From Unit Selection -->
+        <div class="mb-6">
+            <p class="block text-sm font-medium text-gray-700 mb-2">
+                <i class="fas fa-arrow-down mr-1 text-cool"></i>Convert from
+            </p>
+            <div class="flex space-x-2">
+                <button data-unit="celsius" class="unit-btn from-unit flex-1 py-2 px-4 rounded-lg border border-gray-300 bg-gray-50 text-center">
+                    <i class="fas fa-temperature-low mr-1"></i>°C
+                </button>
+                <button data-unit="fahrenheit" class="unit-btn from-unit flex-1 py-2 px-4 rounded-lg border border-gray-300 bg-gray-50 text-center">
+                    <i class="fas fa-temperature-high mr-1"></i>°F
+                </button>
+                <button data-unit="kelvin" class="unit-btn from-unit flex-1 py-2 px-4 rounded-lg border border-gray-300 bg-gray-50 text-center">
+                    <i class="fas fa-temperature-empty mr-1"></i>K
+                </button>
+            </div>
+        </div>
+        
+        <!-- To Unit Selection -->
+        <div class="mb-6">
+            <p class="block text-sm font-medium text-gray-700 mb-2">
+                <i class="fas fa-arrow-up mr-1 text-cool"></i>Convert to
+            </p>
+            <div class="flex space-x-2">
+                <button data-unit="celsius" class="unit-btn to-unit flex-1 py-2 px-4 rounded-lg border border-gray-300 bg-gray-50 text-center">
+                    <i class="fas fa-temperature-low mr-1"></i>°C
+                </button>
+                <button data-unit="fahrenheit" class="unit-btn to-unit flex-1 py-2 px-4 rounded-lg border border-gray-300 bg-gray-50 text-center">
+                    <i class="fas fa-temperature-high mr-1"></i>°F
+                </button>
+                <button data-unit="kelvin" class="unit-btn to-unit flex-1 py-2 px-4 rounded-lg border border-gray-300 bg-gray-50 text-center">
+                    <i class="fas fa-temperature-empty mr-1"></i>K
+                </button>
+            </div>
+        </div>
+        
+        <!-- Convert Button -->
+        <button id="convert-btn" class="w-full bg-gradient-to-r from-warm to-cool text-white py-3 rounded-lg font-semibold mb-6 hover:opacity-90 transition shadow-md">
+            <i class="fas fa-sync-alt mr-2"></i>Convert Temperature
+        </button>
+        
+        <!-- Result Display -->
+        <div class="bg-gray-50 rounded-xl p-5 text-center temp-display">
+            <p class="text-gray-500 text-sm mb-1">Converted Temperature</p>
+            <div id="result" class="text-4xl font-bold text-gray-800">
+                <span id="converted-temp">--</span>
+                <span id="converted-unit" class="text-2xl ml-1">°F</span>
+            </div>
+            <p id="temperature-status" class="text-sm mt-2 text-gray-500">
+                Enter a value to convert
+            </p>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Elements
+            const temperatureInput = document.getElementById('temperature');
+            const errorMessage = document.getElementById('error-message');
+            const convertBtn = document.getElementById('convert-btn');
+            const convertedTemp = document.getElementById('converted-temp');
+            const convertedUnit = document.getElementById('converted-unit');
+            const tempStatus = document.getElementById('temperature-status');
+            const fromUnitButtons = document.querySelectorAll('.from-unit');
+            const toUnitButtons = document.querySelectorAll('.to-unit');
+            
+            // State
+            let fromUnit = 'celsius';
+            let toUnit = 'fahrenheit';
+            
+            // Initialize active buttons
+            setActiveButton(fromUnitButtons, 'celsius');
+            setActiveButton(toUnitButtons, 'fahrenheit');
+            
+            // Event listeners for unit selection
+            fromUnitButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    fromUnit = this.getAttribute('data-unit');
+                    setActiveButton(fromUnitButtons, fromUnit);
+                });
+            });
+            
+            toUnitButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    toUnit = this.getAttribute('data-unit');
+                    setActiveButton(toUnitButtons, toUnit);
+                    updateResultUnit();
+                });
+            });
+            
+            // Convert button click
+            convertBtn.addEventListener('click', convertTemperature);
+            
+            // Allow Enter key to trigger conversion
+            temperatureInput.addEventListener('keyup', function(event) {
+                if (event.key === 'Enter') {
+                    convertTemperature();
+                }
+            });
+            
+            // Functions
+            function setActiveButton(buttons, unit) {
+                buttons.forEach(button => {
+                    if (button.getAttribute('data-unit') === unit) {
+                        button.classList.add('bg-blue-500', 'text-white', 'border-blue-500');
+                        button.classList.remove('bg-gray-50', 'text-gray-800');
+                    } else {
+                        button.classList.remove('bg-blue-500', 'text-white', 'border-blue-500');
+                        button.classList.add('bg-gray-50', 'text-gray-800');
+                    }
+                });
+            }
+            
+            function updateResultUnit() {
+                let unitSymbol = '';
+                switch(toUnit) {
+                    case 'celsius': unitSymbol = '°C'; break;
+                    case 'fahrenheit': unitSymbol = '°F'; break;
+                    case 'kelvin': unitSymbol = 'K'; break;
+                }
+                convertedUnit.textContent = unitSymbol;
+            }
+            
+            function convertTemperature() {
+                const tempValue = temperatureInput.value.trim();
+                
+                // Validate input
+                if (!tempValue || isNaN(tempValue)) {
+                    showError();
+                    return;
+                }
+                
+                // Clear any previous error
+                hideError();
+                
+                const numValue = parseFloat(tempValue);
+                let result = 0;
+                
+                // Convert from the selected unit to the target unit
+                if (fromUnit === toUnit) {
+                    result = numValue; // Same unit, no conversion needed
+                } else {
+                    // First convert to Celsius as an intermediate step
+                    let celsiusValue;
+                    
+                    switch(fromUnit) {
+                        case 'celsius':
+                            celsiusValue = numValue;
+                            break;
+                        case 'fahrenheit':
+                            celsiusValue = (numValue - 32) * 5/9;
+                            break;
+                        case 'kelvin':
+                            celsiusValue = numValue - 273.15;
+                            break;
+                    }
+                    
+                    // Then convert from Celsius to the target unit
+                    switch(toUnit) {
+                        case 'celsius':
+                            result = celsiusValue;
+                            break;
+                        case 'fahrenheit':
+                            result = (celsiusValue * 9/5) + 32;
+                            break;
+                        case 'kelvin':
+                            result = celsiusValue + 273.15;
+                            break;
+                    }
+                }
+                
+                // Display the result with 2 decimal places
+                convertedTemp.textContent = result.toFixed(2);
+                
+                // Update the temperature status message
+                updateTemperatureStatus(result, toUnit);
+            }
+            
+            function updateTemperatureStatus(temp, unit) {
+                let status = '';
+                let statusClass = '';
+                
+                if (unit === 'celsius') {
+                    if (temp < 0) {
+                        status = 'Freezing cold! ❄️';
+                        statusClass = 'text-blue-500';
+                    } else if (temp < 10) {
+                        status = 'Quite chilly 🧣';
+                        statusClass = 'text-blue-400';
+                    } else if (temp < 20) {
+                        status = 'Moderate temperature 🌤️';
+                        statusClass = 'text-green-500';
+                    } else if (temp < 30) {
+                        status = 'Pleasantly warm ☀️';
+                        statusClass = 'text-yellow-500';
+                    } else {
+                        status = 'Hot! 🔥';
+                        statusClass = 'text-red-500';
+                    }
+                } else if (unit === 'fahrenheit') {
+                    if (temp < 32) {
+                        status = 'Freezing cold! ❄️';
+                        statusClass = 'text-blue-500';
+                    } else if (temp < 50) {
+                        status = 'Quite chilly 🧣';
+                        statusClass = 'text-blue-400';
+                    } else if (temp < 68) {
+                        status = 'Moderate temperature 🌤️';
+                        statusClass = 'text-green-500';
+                    } else if (temp < 86) {
+                        status = 'Pleasantly warm ☀️';
+                        statusClass = 'text-yellow-500';
+                    } else {
+                        status = 'Hot! 🔥';
+                        statusClass = 'text-red-500';
+                    }
+                } else { // kelvin
+                    if (temp < 273.15) {
+                        status = 'Extremely cold! ❄️';
+                        statusClass = 'text-blue-500';
+                    } else if (temp < 283.15) {
+                        status = 'Very cold 🧤';
+                        statusClass = 'text-blue-400';
+                    } else if (temp < 293.15) {
+                        status = 'Cool 🌤️';
+                        statusClass = 'text-green-500';
+                    } else if (temp < 303.15) {
+                        status = 'Room temperature 🏠';
+                        statusClass = 'text-yellow-500';
+                    } else {
+                        status = 'Warm to hot! 🔥';
+                        statusClass = 'text-red-500';
+                    }
+                }
+                
+                tempStatus.textContent = status;
+                tempStatus.className = `text-sm mt-2 font-medium ${statusClass}`;
+            }
+            
+            function showError() {
+                errorMessage.classList.remove('hidden');
+                temperatureInput.classList.add('input-error');
+                
+                // Remove error style after animation completes
+                setTimeout(() => {
+                    temperatureInput.classList.remove('input-error');
+                }, 500);
+            }
+            
+            function hideError() {
+                errorMessage.classList.add('hidden');
+            }
+        });
+    </script>
+</body>
+</html>
